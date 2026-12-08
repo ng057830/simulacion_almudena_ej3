@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador · Centro Administrativo (Nacimiento y Muerte)</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 22px 18px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.48rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.08s, background 0.15s, border-color 0.15s;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+
+    .btn-soft {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-soft:hover { background: #f8fafc; border-color: #cbd5e1; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    /* Barra de parámetros */
+    .params-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+    }
+
+    .param-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    input[type="number"], select {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    input[type="number"] { width: 64px; text-align: right; }
+
+    .rate-tag {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .unstable-alert {
+      display: none;
+      background: var(--red-soft);
+      border: 1.5px solid var(--red);
+      color: #991b1b;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .unstable-alert.show { display: block; }
+
+    /* Encabezados de sección */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 { margin: 0; font-size: 1.07rem; }
+    .section-sub { font-size: 0.84rem; color: var(--muted); }
+
+    canvas.diagram {
+      width: 100%;
+      height: 180px;
+      display: block;
+      background: #fbfdff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    canvas.plot {
+      width: 100%;
+      height: 170px;
+      display: block;
+      background: #fbfdff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-box .s-lbl { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .stat-box .s-val { font-family: var(--mono); font-size: 1.04rem; font-weight: 800; margin-top: 3px; }
+
+    /* Grid 2x2 de apartados b, c, d, e */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .grid-2 .card { margin-bottom: 0; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .b-blue { background: var(--blue-soft); color: var(--blue); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-teal { background: var(--teal-soft); color: var(--teal); }
+    .b-violet { background: var(--violet-soft); color: var(--violet); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+
+    .controls-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.83rem;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .cmp-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .cmp-box .c-lbl { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .cmp-box .c-val { font-family: var(--mono); font-size: 1.12rem; font-weight: 800; margin-top: 2px; white-space: nowrap; }
+    .cmp-box .c-sub { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); }
+
+    /* Matriz m x n */
+    .dots-title {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dots-grid {
+      display: grid;
+      grid-template-columns: repeat(25, minmax(0, 1fr));
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .dot {
+      aspect-ratio: 1 / 1;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.08s;
+    }
+
+    .dot:hover {
+      transform: scale(1.35);
+      box-shadow: 0 0 0 1.5px #0f172a;
+      z-index: 2;
+    }
+
+    .dot.hit { background: #dc2626; }
+    .dot.miss { background: #cbd5e1; }
+    .dot.selected { box-shadow: 0 0 0 2.5px #0f172a; z-index: 2; }
+
+    .inspect-bar {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Simulador · Centro Administrativo (Ejercicio 3)</h1>
+        <p>Proceso de nacimiento y muerte con rapidez dependiente del estado: <strong>no es un M/M/1 clásico</strong> (μ<sub>n</sub> aumenta cuando se acumulan solicitudes).</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btnRunAll">▶ Ejecutar simulación</button>
+        <button class="btn-soft" id="btnResetExam">📌 Datos del examen</button>
+      </div>
+    </header>
+
+    <!-- ALERTA SI r >= 1 -->
+    <div class="unstable-alert" id="unstableAlert">
+      <strong>⚠ Sistema inestable (r = λ / μ<sub>≥4</sub> ≥ 1):</strong> la tasa de llegada iguala o supera la tasa máxima de urgencia del gestor, por lo que la serie geométrica diverge y no existe distribución estacionaria.
+    </div>
+
+    <!-- PARÁMETROS GLOBALES -->
+    <section class="card params-bar">
+      <div class="param-inline">
+        <label for="inLam">Llegadas λ</label>
+        <input type="number" id="inLam" min="0.5" max="30" step="0.5" value="6" />
+        <span style="color:var(--muted); font-weight:400;">/h</span>
+      </div>
+
+      <div class="param-inline">
+        <label for="inT1">Media (n=1)</label>
+        <input type="number" id="inT1" min="1" max="60" step="0.5" value="15" />
+        <span class="rate-tag" id="tagMu1">min → μ₁ = 4 /h</span>
+      </div>
+
+      <div class="param-inline">
+        <label for="inT23">Media (n=2,3)</label>
+        <input type="number" id="inT23" min="1" max="60" step="0.5" value="10" />
+        <span class="rate-tag" id="tagMu23">min → μ₂,₃ = 6 /h</span>
+      </div>
+
+      <div class="param-inline">
+        <label for="inT4">Urgencia (n≥4)</label>
+        <input type="number" id="inT4" min="1" max="60" step="0.5" value="7.5" />
+        <span class="rate-tag" id="tagMu4">min → μ≥₄ = 8 /h</span>
+      </div>
+
+      <div class="param-inline">
+        <label for="nSims">Muestras matriz:</label>
+        <select id="nSims">
+          <option value="250">250</option>
+          <option value="1000" selected>1.000</option>
+          <option value="5000">5.000</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- APARTADO a: DIAGRAMA DE TASAS Y TRANSICIONES EN VIVO -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Apartado a) Diagrama de tasas y evolución del estado N(t)</h2>
+          <div class="section-sub">Con 1 gestor: <strong>N(t) = en tramitación (0 o 1) + esperando en cola</strong>. Pulsa «Siguiente transición» o «Animar» para ver cómo cambia μ<sub>n</sub>.</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-soft" id="btnStepLive">⏭ Siguiente transición</button>
+          <button class="btn-amber" id="btnPlayLive">▶ Animar</button>
+          <button class="btn-soft" id="btnResetLive">↺ Estado 3</button>
+        </div>
+      </div>
+
+      <canvas id="cDiagram" class="diagram"></canvas>
+
+      <div class="mini-stats">
+        <div class="stat-box">
+          <div class="s-lbl">Estado actual N(t)</div>
+          <div class="s-val" style="color:var(--blue);" id="liveState">3 (1 gestor + 2 cola)</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-lbl">Modo y tasa del gestor μ<sub>n</sub></div>
+          <div class="s-val" style="color:var(--amber);" id="liveRate">μ₃ = 6 /h (10 min)</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-lbl">Próxima llegada vs. salida</div>
+          <div class="s-val" style="color:var(--violet);" id="liveOdds">50.0 % / 50.0 %</div>
+        </div>
+        <div class="stat-box">
+          <div class="s-lbl">Último movimiento (t sim.)</div>
+          <div class="s-val" style="color:var(--teal); font-size:0.95rem;" id="liveLast">Inicio en n = 3</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRID 2x2: APARTADOS b, c, d, e -->
+    <section class="grid-2">
+      <!-- APARTADO b -->
+      <article class="card">
+        <span class="badge b-amber">Apartado b) Competición de exponenciales</span>
+        <div class="section-head" style="margin-bottom:4px;">
+          <h2>¿Llega una solicitud antes de terminar el trámite?</h2>
+        </div>
+        <div class="controls-mini">
+          <label for="bState">Partiendo del estado n =</label>
+          <select id="bState">
+            <option value="1">1 (μ₁)</option>
+            <option value="2">2 (μ₂)</option>
+            <option value="3" selected>3 (examen: μ₃)</option>
+            <option value="4">4 o más (μ≥₄)</option>
+          </select>
+          <span style="color:var(--muted); font-weight:400;" id="bFormulaTag">P(T_L &lt; T_S) = λ / (λ + μ₃)</span>
+        </div>
+
+        <canvas id="cB" class="plot"></canvas>
+
+        <div class="compare-row">
+          <div class="cmp-box">
+            <div class="c-lbl">Teórico P(T<sub>L</sub> &lt; T<sub>S</sub>)</div>
+            <div class="c-val" style="color:var(--amber);" id="bTheo">50.00 %</div>
+            <div class="c-sub" id="bTheoSub">6 / (6 + 6) = 0.5000</div>
+          </div>
+          <div class="cmp-box">
+            <div class="c-lbl">Simulado (carreras)</div>
+            <div class="c-val" style="color:var(--green);" id="bSim">—</div>
+            <div class="c-sub" id="bSimSub">T_L ~ Exp(λ) vs T_S ~ Exp(μ_n)</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- APARTADO c -->
+      <article class="card">
+        <span class="badge b-blue">Apartado c) Solicitudes en espera</span>
+        <div class="section-head" style="margin-bottom:4px;">
+          <h2>Probabilidad de 2 solicitudes en espera (estado n = 3)</h2>
+        </div>
+        <div class="controls-mini">
+          <span style="color:var(--muted); font-weight:400;">1 gestor ocupado + 2 esperando ⇒ <strong>n = 3</strong> · Equilibrio: p<sub>n</sub>λ = p<sub>n+1</sub>μ<sub>n+1</sub></span>
+        </div>
+
+        <canvas id="cC" class="plot"></canvas>
+
+        <div class="compare-row">
+          <div class="cmp-box">
+            <div class="c-lbl">Teórico p₃ (2 en cola)</div>
+            <div class="c-val" style="color:var(--red);" id="cTheo">15.00 %</div>
+            <div class="c-sub" id="cTheoSub">p₃ = 3/20 = 0.1500</div>
+          </div>
+          <div class="cmp-box">
+            <div class="c-lbl">Simulado (% tiempo en n=3)</div>
+            <div class="c-val" style="color:var(--green);" id="cSim">—</div>
+            <div class="c-sub" id="cSimSub">promedio temporal CTMC</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- APARTADO d -->
+      <article class="card">
+        <span class="badge b-violet">Apartado d) Ley de Little (L = λ·W)</span>
+        <div class="section-head" style="margin-bottom:4px;">
+          <h2>Tiempo medio de permanencia en el centro (W)</h2>
+        </div>
+        <div class="controls-mini">
+          <span style="color:var(--muted); font-weight:400;" id="dFormulaTag">L = 81/20 = 4.05 solicitudes ⇒ W = L / λ</span>
+        </div>
+
+        <canvas id="cD" class="plot"></canvas>
+
+        <div class="compare-row">
+          <div class="cmp-box">
+            <div class="c-lbl">Teórico W (y media L)</div>
+            <div class="c-val" style="color:var(--violet);" id="dTheo">40.50 min</div>
+            <div class="c-sub" id="dTheoSub">L = 4.050 · W = 0.675 h</div>
+          </div>
+          <div class="cmp-box">
+            <div class="c-lbl">Simulado Ŵ (y media L̂)</div>
+            <div class="c-val" style="color:var(--green);" id="dSim">—</div>
+            <div class="c-sub" id="dSimSub">—</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- APARTADO e -->
+      <article class="card">
+        <span class="badge b-green">Apartado e) Estabilidad y distribución estacionaria p<sub>n</sub></span>
+        <div class="section-head" style="margin-bottom:4px;">
+          <h2>Progresión geométrica desde n = 3 (razón r = λ / μ<sub>≥4</sub>)</h2>
+        </div>
+        <div class="controls-mini">
+          <span style="color:var(--muted); font-weight:400;" id="eFormulaTag">r = 6/8 = 3/4 &lt; 1 (Estable) · p₀ = 1/10, p₁=p₂=p₃ = 3/20</span>
+        </div>
+
+        <canvas id="cE" class="plot"></canvas>
+
+        <div class="compare-row">
+          <div class="cmp-box">
+            <div class="c-lbl">Teórico p₀ y razón r</div>
+            <div class="c-val" style="color:var(--teal);" id="eTheo">p₀ = 0.1000</div>
+            <div class="c-sub" id="eTheoSub">r = 0.7500 (&lt; 1, converge)</div>
+          </div>
+          <div class="cmp-box">
+            <div class="c-lbl">Simulado p̂₀ (% vacío)</div>
+            <div class="c-val" style="color:var(--green);" id="eSim">—</div>
+            <div class="c-sub" id="eSimSub">∑ p̂_n = 1.0000</div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- MATRIZ VISUAL m x n -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>Matriz visual de las simulaciones</h2>
+          <div class="section-sub">Cada cuadro representa una prueba simulada. Haz clic en cualquiera para inspeccionarla abajo.</div>
+        </div>
+        <div class="param-inline">
+          <label for="matrixMode">Evento en matriz:</label>
+          <select id="matrixMode">
+            <option value="b" selected>Apartado b: Llegada antes que fin de servicio (T_L &lt; T_S)</option>
+            <option value="c">Apartado c: Sistema con 2 en espera (estado n = 3)</option>
+            <option value="d">Apartado d: Solicitud con estancia ≤ W teórico</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dots-title">
+        <span id="dotsTitleText"><strong>Matriz 20 × 50 = 1.000 simulaciones</strong></span>
+        <span><span style="color:#dc2626;">■</span> Cumple el evento &nbsp; <span style="color:#94a3b8;">■</span> No lo cumple</span>
+      </div>
+      <div class="dots-grid" id="dotsGrid"></div>
+      <div class="inspect-bar" id="inspectBar">Haz clic en cualquier cuadro de la matriz para ver sus valores exactos.</div>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // -------------------------------------------------------------------------
+    // UTILIDADES MATEMÁTICAS Y DE SIMULACIÓN
+    // -------------------------------------------------------------------------
+    function expRand(rate) {
+      let u = 1 - Math.random();
+      if (u <= 1e-15) u = 1e-15;
+      return -Math.log(u) / rate;
+    }
+
+    function getParams() {
+      const lam = Math.max(0.5, Number(document.getElementById("inLam").value) || 6);
+      const t1 = Math.max(0.5, Number(document.getElementById("inT1").value) || 15);
+      const t23 = Math.max(0.5, Number(document.getElementById("inT23").value) || 10);
+      const t4 = Math.max(0.5, Number(document.getElementById("inT4").value) || 7.5);
+      const mu1 = 60 / t1;
+      const mu2 = 60 / t23;
+      const mu3 = mu2;
+      const mu4 = 60 / t4;
+      const nSims = Number(document.getElementById("nSims").value) || 1000;
+      const bState = Number(document.getElementById("bState").value) || 3;
+      return { lam, t1, t23, t4, mu1, mu2, mu3, mu4, nSims, bState };
+    }
+
+    function muOf(n, p) {
+      if (n <= 0) return 0;
+      if (n === 1) return p.mu1;
+      if (n <= 3) return p.mu2;
+      return p.mu4;
+    }
+
+    // Cálculo analítico exacto del proceso de nacimiento y muerte
+    function computeTheory(p) {
+      const a1 = p.lam / p.mu1;
+      const a2 = a1 * (p.lam / p.mu2);
+      const a3 = a2 * (p.lam / p.mu3);
+      const r = p.lam / p.mu4;
+      const stable = r < 1;
+
+      const muB = muOf(p.bState, p);
+      const probArrivalFirst = p.lam / (p.lam + muB);
+
+      if (!stable) {
+        return { stable: false, r, probArrivalFirst, muB };
+      }
+
+      const sumFactor = 1 + a1 + a2 + a3 / (1 - r);
+      const p0 = 1 / sumFactor;
+      const pn = new Float64Array(25);
+      pn[0] = p0;
+      pn[1] = a1 * p0;
+      pn[2] = a2 * p0;
+      pn[3] = a3 * p0;
+      for (let n = 4; n < pn.length; n++) {
+        pn[n] = pn[3] * Math.pow(r, n - 3);
+      }
+
+      const L = pn[1] + 2 * pn[2] + pn[3] * (r / Math.pow(1 - r, 2) + 3 / (1 - r));
+      const Whours = L / p.lam;
+      const Wmins = Whours * 60;
+
+      return { stable: true, r, p0, pn, L, Whours, Wmins, probArrivalFirst, muB };
+    }
+
+    // -------------------------------------------------------------------------
+    // CANVAS HiDPI CON ALTURA FIJA (NUNCA SE ALARGA)
+    // -------------------------------------------------------------------------
+    function prepCanvas(canvas, fixedH) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width || 420));
+      const h = fixedH;
+      const tw = Math.round(w * dpr);
+      const th = Math.round(h * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    // -------------------------------------------------------------------------
+    // APARTADO a: DIAGRAMA DE NACIMIENTO Y MUERTE EN VIVO
+    // -------------------------------------------------------------------------
+    const live = {
+      n: 3,
+      tMin: 0,
+      lastMove: "Inicio en n = 3",
+      timer: null
+    };
+
+    function updateLiveBox() {
+      const p = getParams();
+      const n = live.n;
+      const q = Math.max(0, n - 1);
+      const busy = n > 0 ? 1 : 0;
+      document.getElementById("liveState").textContent = `${n} (${busy} gestor + ${q} cola)`;
+
+      if (n === 0) {
+        document.getElementById("liveRate").textContent = "μ₀ = 0 (libre)";
+        document.getElementById("liveOdds").textContent = "100 % llegada";
+      } else {
+        const mu = muOf(n, p);
+        const meanMin = 60 / mu;
+        const mode = n === 1 ? "Normal" : (n <= 3 ? "Activo" : "Urgencia");
+        document.getElementById("liveRate").textContent = `μ = ${mu.toFixed(1)}/h (${meanMin.toFixed(1)}m · ${mode})`;
+        const pArr = (p.lam / (p.lam + mu)) * 100;
+        document.getElementById("liveOdds").textContent = `${pArr.toFixed(1)} % lleg / ${(100 - pArr).toFixed(1)} % sal`;
+      }
+      document.getElementById("liveLast").textContent = live.lastMove;
+      drawDiagram();
+    }
+
+    function stepLiveTransition() {
+      const p = getParams();
+      const mu = muOf(live.n, p);
+      const totalRate = p.lam + mu;
+      const dtMin = expRand(totalRate) * 60;
+      live.tMin += dtMin;
+
+      if (live.n === 0 || Math.random() < p.lam / totalRate) {
+        live.n++;
+        live.lastMove = `+1 llegada (+${dtMin.toFixed(1)}m, t=${live.tMin.toFixed(0)}m)`;
+      } else {
+        live.n--;
+        live.lastMove = `−1 fin trámite (+${dtMin.toFixed(1)}m, t=${live.tMin.toFixed(0)}m)`;
+      }
+      updateLiveBox();
+    }
+
+    function drawCurvedArrow(ctx, x1, y1, x2, y2, cpY, color, label, labelY) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo((x1 + x2) / 2, cpY, x2, y2);
+      ctx.stroke();
+
+      // Punta de flecha tangente al extremo final
+      const angle = Math.atan2(y2 - cpY, x2 - (x1 + x2) / 2);
+      const head = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = "700 11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(label, (x1 + x2) / 2, labelY);
+      ctx.restore();
+    }
+
+    function drawDiagram() {
+      const canvas = document.getElementById("cDiagram");
+      const { ctx, w, h } = prepCanvas(canvas, 180);
+      const p = getParams();
+
+      const nodes = [0, 1, 2, 3, 4, 5];
+      const padX = Math.max(44, w * 0.07);
+      const stepX = (w - padX * 2) / (nodes.length - 1);
+      const cy = 92;
+      const r = Math.min(23, Math.max(17, stepX * 0.19));
+
+      // Flechas de llegadas (arriba) y finalizaciones (abajo)
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const cx1 = padX + i * stepX;
+        const cx2 = padX + (i + 1) * stepX;
+        // Llegada i -> i+1
+        drawCurvedArrow(
+          ctx,
+          cx1 + r * 0.7, cy - r * 0.75,
+          cx2 - r * 0.7, cy - r * 0.75,
+          cy - r - 30,
+          "#2563eb",
+          `λ=${p.lam}`,
+          cy - r - 24
+        );
+        // Salida i+1 -> i
+        const muVal = muOf(i + 1, p);
+        const colMu = i + 1 === 1 ? "#d97706" : (i + 1 <= 3 ? "#0d9488" : "#16a34a");
+        drawCurvedArrow(
+          ctx,
+          cx2 - r * 0.7, cy + r * 0.75,
+          cx1 + r * 0.7, cy + r * 0.75,
+          cy + r + 30,
+          colMu,
+          `μ${i + 1}=${Number(muVal.toFixed(1))}`,
+          cy + r + 34
+        );
+      }
+
+      // Puntos suspensivos a la derecha
+      ctx.fillStyle = "#64748b";
+      ctx.font = "700 16px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("⋯", padX + (nodes.length - 1) * stepX + r + 8, cy + 5);
+
+      // Nodos de estado
+      const activeNode = Math.min(5, live.n);
+      nodes.forEach((st, i) => {
+        const cx = padX + i * stepX;
+        const isAct = i === activeNode;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = isAct ? "#1d4ed8" : "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = isAct ? 3 : 2;
+        ctx.strokeStyle = isAct ? "#93c5fd" : "#64748b";
+        ctx.stroke();
+
+        ctx.fillStyle = isAct ? "#ffffff" : "#0f172a";
+        ctx.font = "800 13px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const lbl = st === 5 && live.n > 5 ? `${live.n}` : (st === 5 ? "5+" : String(st));
+        ctx.fillText(lbl, cx, cy);
+      });
+
+      // Leyenda breve
+      ctx.textBaseline = "alphabetic";
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.fillStyle = "#2563eb";
+      ctx.textAlign = "left";
+      ctx.fillText("↑ Llegadas (Poisson constante)", 14, 16);
+      ctx.fillStyle = "#0d9488";
+      ctx.textAlign = "right";
+      ctx.fillText("↓ Finalizaciones (rapidez depende del estado n)", w - 14, h - 8);
+    }
+
+    // -------------------------------------------------------------------------
+    // SIMULACIÓN MONTE CARLO COMPLETA DE LOS APARTADOS b, c, d, e
+    // -------------------------------------------------------------------------
+    let simData = null;
+
+    function runAllSimulations() {
+      const p = getParams();
+      const th = computeTheory(p);
+
+      // Etiquetas de tasas en barra superior
+      document.getElementById("tagMu1").textContent = `min → μ₁ = ${Number(p.mu1.toFixed(2))} /h`;
+      document.getElementById("tagMu23").textContent = `min → μ₂,₃ = ${Number(p.mu2.toFixed(2))} /h`;
+      document.getElementById("tagMu4").textContent = `min → μ≥₄ = ${Number(p.mu4.toFixed(2))} /h`;
+
+      const alertEl = document.getElementById("unstableAlert");
+      alertEl.classList.toggle("show", !th.stable);
+
+      // 1) Apartado b: p.nSims carreras exponenciales desde el estado elegido bState
+      const muB = th.muB;
+      const racesTL = new Float64Array(p.nSims);
+      const racesTS = new Float64Array(p.nSims);
+      let hitsB = 0;
+      for (let i = 0; i < p.nSims; i++) {
+        const tl = expRand(p.lam) * 60; // en minutos
+        const ts = expRand(muB) * 60;
+        racesTL[i] = tl;
+        racesTS[i] = ts;
+        if (tl < ts) hitsB++;
+      }
+
+      document.getElementById("bFormulaTag").textContent =
+        `P(T_L < T_S) = λ / (λ + μ_${p.bState >= 4 ? "≥4" : p.bState})`;
+      document.getElementById("bTheo").textContent = `${(th.probArrivalFirst * 100).toFixed(2)} %`;
+      document.getElementById("bTheoSub").textContent =
+        `${Number(p.lam.toFixed(1))} / (${Number(p.lam.toFixed(1))} + ${Number(muB.toFixed(1))}) = ${th.probArrivalFirst.toFixed(4)}`;
+      document.getElementById("bSim").textContent = `${((hitsB / p.nSims) * 100).toFixed(2)} %`;
+      document.getElementById("bSimSub").textContent =
+        `${hitsB} / ${p.nSims.toLocaleString("es-ES")} carreras gana llegada`;
+
+      // 2) Simulación continua CTMC con cola FIFO para c, d, e
+      // Simulamos suficientes solicitudes completadas tras calentamiento para alta fidelidad
+      const warmupDeps = th.stable ? 1500 : 200;
+      const targetDeps = th.stable ? Math.max(25000, p.nSims * 12) : Math.max(3000, p.nSims * 2);
+
+      let n = 0;
+      let t = 0;
+      const fifo = [];
+      let head = 0;
+
+      let completed = 0;
+      let measuring = false;
+      let tStart = 0;
+
+      const timeInState = new Float64Array(25);
+      let areaN = 0;
+      let measuredDeps = 0;
+      let sumW = 0;
+
+      // Guardamos p.nSims estancias individuales y p.nSims estados muestreados (PASTA: en llegadas)
+      const sampledStates = new Int32Array(p.nSims);
+      const sampledWmins = new Float64Array(p.nSims);
+      const wTrace = []; // curva de convergencia de W en minutos
+      let pastaCount = 0;
+      const pastaStride = Math.max(1, Math.floor(targetDeps / p.nSims));
+      let arrivalIdxAfterWarm = 0;
+      const depStride = Math.max(1, Math.floor(targetDeps / p.nSims));
+      const traceStride = Math.max(100, Math.floor(targetDeps / 35));
+
+      let safetySteps = 0;
+      const maxSteps = targetDeps * 6 + 50000;
+
+      while (measuredDeps < targetDeps && safetySteps < maxSteps) {
+        safetySteps++;
+        const mu = muOf(n, p);
+        const rate = p.lam + mu;
+        const dt = expRand(rate);
+
+        if (measuring) {
+          if (n < timeInState.length) timeInState[n] += dt;
+          areaN += n * dt;
+        }
+        t += dt;
+
+        if (n === 0 || Math.random() < p.lam / rate) {
+          // Por propiedad PASTA, las llegadas de Poisson observan la distribución estacionaria exacta
+          if (measuring) {
+            if (arrivalIdxAfterWarm % pastaStride === 0 && pastaCount < p.nSims) {
+              sampledStates[pastaCount++] = n;
+            }
+            arrivalIdxAfterWarm++;
+          }
+          n++;
+          fifo.push(t);
+        } else {
+          n--;
+          const arrT = fifo[head++];
+          if (head > 4096) {
+            fifo.splice(0, head);
+            head = 0;
+          }
+          completed++;
+
+          if (measuring) {
+            const wMin = (t - arrT) * 60;
+            sumW += wMin;
+            const dIdx = Math.floor(measuredDeps / depStride);
+            if (measuredDeps % depStride === 0 && dIdx < p.nSims) {
+              sampledWmins[dIdx] = wMin;
+            }
+            measuredDeps++;
+            if (measuredDeps % traceStride === 0 || measuredDeps === targetDeps) {
+              wTrace.push({ deps: measuredDeps, wMin: sumW / measuredDeps });
+            }
+          } else if (completed >= warmupDeps) {
+            measuring = true;
+            tStart = t;
+          }
+        }
+      }
+
+      // Rellenar cualquier hueco residual de muestreo si la simulación fue inestable
+      while (pastaCount < p.nSims) {
+        sampledStates[pastaCount] = n;
+        pastaCount++;
+      }
+
+      const simDuration = Math.max(1e-9, t - tStart);
+      const empPn = Array.from(timeInState, v => v / simDuration);
+      const empL = areaN / simDuration;
+      const empWmin = measuredDeps > 0 ? sumW / measuredDeps : 0;
+
+      // Actualizar paneles c, d, e
+      if (th.stable) {
+        document.getElementById("cTheo").textContent = `${(th.pn[3] * 100).toFixed(2)} %`;
+        document.getElementById("cTheoSub").textContent = `p₃ = ${th.pn[3].toFixed(4)}`;
+        document.getElementById("cSim").textContent = `${(empPn[3] * 100).toFixed(2)} %`;
+        document.getElementById("cSimSub").textContent = `p̂₃ = ${empPn[3].toFixed(4)} (${Math.round(simDuration)} h sim.)`;
+
+        document.getElementById("dFormulaTag").textContent =
+          `L = ${th.L.toFixed(2)} solicitudes ⇒ W = L / λ`;
+        document.getElementById("dTheo").textContent = `${th.Wmins.toFixed(2)} min`;
+        document.getElementById("dTheoSub").textContent = `L = ${th.L.toFixed(3)} · W = ${th.Whours.toFixed(4)} h`;
+        document.getElementById("dSim").textContent = `${empWmin.toFixed(2)} min`;
+        document.getElementById("dSimSub").textContent = `L̂ = ${empL.toFixed(3)} · L̂/λ = ${((empL / p.lam) * 60).toFixed(2)} m`;
+
+        document.getElementById("eFormulaTag").textContent =
+          `r = ${Number(p.lam.toFixed(1))}/${Number(p.mu4.toFixed(1))} = ${th.r.toFixed(3)} < 1 (Estable)`;
+        document.getElementById("eTheo").textContent = `p₀ = ${th.p0.toFixed(4)}`;
+        document.getElementById("eTheoSub").textContent = `r = ${th.r.toFixed(4)} (< 1, converge)`;
+        document.getElementById("eSim").textContent = `p̂₀ = ${empPn[0].toFixed(4)}`;
+        document.getElementById("eSimSub").textContent = `p̂₁=${empPn[1].toFixed(3)} · p̂₂=${empPn[2].toFixed(3)} · p̂₃=${empPn[3].toFixed(3)}`;
+      } else {
+        ["cTheo", "dTheo", "eTheo"].forEach(id => {
+          document.getElementById(id).textContent = "Inestable";
+        });
+        document.getElementById("cTheoSub").textContent = "No existe equilibrio";
+        document.getElementById("dTheoSub").textContent = "La cola crece sin cota";
+        document.getElementById("eTheoSub").textContent = `r = ${th.r.toFixed(3)} ≥ 1 (diverge)`;
+        document.getElementById("eFormulaTag").textContent = `r = ${th.r.toFixed(3)} ≥ 1 (Sistema inestable)`;
+
+        document.getElementById("cSim").textContent = `${(empPn[3] * 100).toFixed(2)} %`;
+        document.getElementById("dSim").textContent = `${empWmin.toFixed(1)} min`;
+        document.getElementById("dSimSub").textContent = `L̂ = ${empL.toFixed(1)} (creciendo)`;
+        document.getElementById("eSim").textContent = `p̂₀ = ${empPn[0].toFixed(4)}`;
+      }
+
+      simData = {
+        p, th, racesTL, racesTS, hitsB,
+        empPn, empL, empWmin, wTrace,
+        sampledStates, sampledWmins
+      };
+
+      drawPlotB();
+      drawPlotC();
+      drawPlotD();
+      drawPlotE();
+      renderMatrix();
+    }
+
+    // -------------------------------------------------------------------------
+    // GRÁFICAS DE LOS APARTADOS b, c, d, e
+    // -------------------------------------------------------------------------
+    // b) Nube de carreras (T_L, T_S) respecto a la diagonal T_L = T_S
+    function drawPlotB() {
+      if (!simData) return;
+      const { ctx, w, h } = prepCanvas(document.getElementById("cB"), 170);
+      const { racesTL, racesTS, p, th } = simData;
+
+      const meanL = 60 / p.lam;
+      const meanS = 60 / th.muB;
+      const maxAxis = Math.max(meanL, meanS) * 2.8;
+
+      const m = { l: 38, r: 14, t: 22, b: 28 };
+      const pw = w - m.l - m.r, ph = h - m.t - m.b;
+      const xOf = (v) => m.l + (Math.min(maxAxis, v) / maxAxis) * pw;
+      const yOf = (v) => m.t + ph - (Math.min(maxAxis, v) / maxAxis) * ph;
+
+      // Sombreado región T_L < T_S (arriba de la diagonal: T_S > T_L)
+      ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
+      ctx.beginPath();
+      ctx.moveTo(m.l, m.t);
+      ctx.lineTo(w - m.r, m.t);
+      ctx.lineTo(m.l, h - m.b);
+      ctx.closePath();
+      ctx.fill();
+
+      // Diagonal T_L = T_S
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(m.l, h - m.b);
+      ctx.lineTo(w - m.r, m.t);
+      ctx.stroke();
+      ctx.restore();
+
+      // Puntos (máx 300 para nitidez)
+      const count = Math.min(300, racesTL.length);
+      for (let i = 0; i < count; i++) {
+        const tl = racesTL[i], ts = racesTS[i];
+        const win = tl < ts;
+        ctx.fillStyle = win ? "rgba(220, 38, 38, 0.72)" : "rgba(100, 116, 139, 0.45)";
+        ctx.beginPath();
+        ctx.arc(xOf(tl), yOf(ts), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ejes
+      ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Tiempo próxima llegada T_L (min) · Eje vertical: T_S (min)", m.l + pw / 2, h - 8);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#dc2626";
+      ctx.fillText("● T_L < T_S (llega antes)", m.l, 13);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#475569";
+      ctx.fillText("● T_S ≤ T_L (termina antes)", w - m.r, 13);
+    }
+
+    // c) Primeros estados n = 0..5 destacando n = 3 (1 en trámite + 2 en espera)
+    function drawPlotC() {
+      if (!simData) return;
+      const { ctx, w, h } = prepCanvas(document.getElementById("cC"), 170);
+      const { th, empPn } = simData;
+
+      const labels = ["n=0 (0 esp)", "n=1 (0 esp)", "n=2 (1 esp)", "n=3 (2 esp)", "n=4 (3 esp)", "n=5 (4 esp)"];
+      let maxY = 0.22;
+      for (let n = 0; n < 6; n++) {
+        if (empPn[n] > maxY) maxY = empPn[n];
+        if (th.stable && th.pn[n] > maxY) maxY = th.pn[n];
+      }
+      maxY *= 1.22;
+
+      const m = { l: 40, r: 12, t: 18, b: 30 };
+      const pw = w - m.l - m.r, ph = h - m.t - m.b;
+      const slotW = pw / 6;
+
+      for (let n = 0; n < 6; n++) {
+        const x = m.l + n * slotW;
+        const isTarget = n === 3;
+        const bh = (empPn[n] / maxY) * ph;
+        ctx.fillStyle = isTarget ? "rgba(220, 38, 38, 0.8)" : "rgba(37, 99, 235, 0.35)";
+        ctx.fillRect(x + 6, m.t + ph - bh, Math.max(8, slotW - 12), bh);
+
+        if (th.stable) {
+          const yTh = m.t + ph - (th.pn[n] / maxY) * ph;
+          ctx.fillStyle = isTarget ? "#991b1b" : "#0f172a";
+          ctx.beginPath();
+          ctx.arc(x + slotW / 2, yTh, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = isTarget ? "#b91c1c" : "#334155";
+        ctx.font = isTarget ? "700 10px system-ui, sans-serif" : "10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(labels[n], x + slotW / 2, h - 10);
+      }
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`${(maxY * 100).toFixed(0)}%`, m.l - 4, m.t + 6);
+      ctx.fillText("0%", m.l - 4, h - m.b + 3);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText("Rojo: n=3 (2 en espera) · Puntos: teórico", w - m.r, 12);
+    }
+
+    // d) Convergencia del tiempo medio en el centro Ŵ(m) hacia W = L/λ (40.5 min)
+    function drawPlotD() {
+      if (!simData) return;
+      const { ctx, w, h } = prepCanvas(document.getElementById("cD"), 170);
+      const { th, wTrace } = simData;
+      if (wTrace.length < 2) return;
+
+      const maxX = wTrace[wTrace.length - 1].deps;
+      let maxY = 10;
+      wTrace.forEach(pt => { if (pt.wMin > maxY) maxY = pt.wMin; });
+      if (th.stable && th.Wmins > maxY) maxY = th.Wmins;
+      maxY *= 1.25;
+
+      const m = { l: 44, r: 14, t: 18, b: 28 };
+      const pw = w - m.l - m.r, ph = h - m.t - m.b;
+      const xOf = (d) => m.l + (d / maxX) * pw;
+      const yOf = (v) => m.t + ph - (v / maxY) * ph;
+
+      if (th.stable) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#dc2626";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(m.l, yOf(th.Wmins));
+        ctx.lineTo(w - m.r, yOf(th.Wmins));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = "#7c3aed";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      wTrace.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(xOf(pt.deps), yOf(pt.wMin));
+        else ctx.lineTo(xOf(pt.deps), yOf(pt.wMin));
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`${Math.round(maxY)}m`, m.l - 4, m.t + 6);
+      if (th.stable) {
+        ctx.fillStyle = "#dc2626";
+        ctx.fillText(`${th.Wmins.toFixed(1)}m`, m.l - 4, yOf(th.Wmins) + 3);
+      }
+      ctx.fillStyle = "#475569";
+      ctx.fillText("0m", m.l - 4, h - m.b + 3);
+
+      ctx.textAlign = "center";
+      ctx.font = "600 10px system-ui, sans-serif";
+      ctx.fillText(`Convergencia en ${maxX.toLocaleString("es-ES")} solicitudes tramitadas`, m.l + pw / 2, h - 8);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText("Curva: Ŵ simulado · Discontinua: W = L/λ", w - m.r, 12);
+    }
+
+    // e) Distribución estacionaria completa n = 0..14 (meseta en 1,2,3 y cola geométrica (3/4)^(n-3))
+    function drawPlotE() {
+      if (!simData) return;
+      const { ctx, w, h } = prepCanvas(document.getElementById("cE"), 170);
+      const { th, empPn } = simData;
+
+      const maxN = 14;
+      let maxY = 0.18;
+      for (let n = 0; n <= maxN; n++) {
+        if (empPn[n] > maxY) maxY = empPn[n];
+        if (th.stable && th.pn[n] > maxY) maxY = th.pn[n];
+      }
+      maxY *= 1.2;
+
+      const m = { l: 40, r: 10, t: 18, b: 28 };
+      const pw = w - m.l - m.r, ph = h - m.t - m.b;
+      const slotW = pw / (maxN + 1);
+
+      for (let n = 0; n <= maxN; n++) {
+        const x = m.l + n * slotW;
+        const bh = (empPn[n] / maxY) * ph;
+        ctx.fillStyle = n === 0
+          ? "rgba(13, 148, 136, 0.55)"
+          : (n <= 3 ? "rgba(37, 99, 235, 0.45)" : "rgba(22, 163, 74, 0.42)");
+        ctx.fillRect(x + 2, m.t + ph - bh, Math.max(4, slotW - 4), bh);
+
+        if (th.stable) {
+          const yTh = m.t + ph - (th.pn[n] / maxY) * ph;
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(x + slotW / 2, yTh, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(String(n), x + slotW / 2, h - 10);
+      }
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`${(maxY * 100).toFixed(0)}%`, m.l - 4, m.t + 6);
+      ctx.fillText("0%", m.l - 4, h - m.b + 3);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px system-ui, sans-serif";
+      ctx.fillText("Barras: % tiempo simulado · Puntos: p_n teórico", w - m.r, 12);
+    }
+
+    // -------------------------------------------------------------------------
+    // MATRIZ m × n INTERACTIVA
+    // -------------------------------------------------------------------------
+    function renderMatrix() {
+      if (!simData) return;
+      const { p, th, racesTL, racesTS, sampledStates, sampledWmins } = simData;
+      const mode = document.getElementById("matrixMode").value;
+      const n = p.nSims;
+
+      let cols = 25, rows = 10, gapPx = 4, radPx = 4;
+      if (n === 1000) { cols = 50; rows = 20; gapPx = 2; radPx = 2; }
+      else if (n === 5000) { cols = 100; rows = 50; gapPx = 1; radPx = 1; }
+
+      const wCut = th.stable ? th.Wmins : 40.5;
+      let hits = 0;
+      const html = new Array(n);
+
+      for (let i = 0; i < n; i++) {
+        let isHit = false;
+        let tip = "";
+        if (mode === "b") {
+          isHit = racesTL[i] < racesTS[i];
+          tip = `Prueba #${i + 1} · T_L=${racesTL[i].toFixed(1)}m vs T_S=${racesTS[i].toFixed(1)}m`;
+        } else if (mode === "c") {
+          isHit = sampledStates[i] === 3;
+          const esp = Math.max(0, sampledStates[i] - 1);
+          tip = `Muestra #${i + 1} · Estado n=${sampledStates[i]} (${esp} en espera)`;
+        } else {
+          isHit = sampledWmins[i] <= wCut;
+          tip = `Solicitud #${i + 1} · Estancia W=${sampledWmins[i].toFixed(1)} min`;
+        }
+        if (isHit) hits++;
+        html[i] = `<div class="dot ${isHit ? "hit" : "miss"}" style="border-radius:${radPx}px" data-idx="${i}" title="${tip}"></div>`;
+      }
+
+      document.getElementById("dotsTitleText").innerHTML =
+        `<strong>Matriz ${rows} × ${cols} = ${n.toLocaleString("es-ES")} muestras</strong> · Cumplen el evento: <strong>${hits}</strong> (${((hits / n) * 100).toFixed(2)} %)`;
+
+      const grid = document.getElementById("dotsGrid");
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.style.gap = `${gapPx}px`;
+      grid.innerHTML = html.join("");
+    }
+
+    // -------------------------------------------------------------------------
+    // EVENTOS
+    // -------------------------------------------------------------------------
+    document.getElementById("btnStepLive").addEventListener("click", stepLiveTransition);
+
+    document.getElementById("btnPlayLive").addEventListener("click", (ev) => {
+      if (live.timer) {
+        clearInterval(live.timer);
+        live.timer = null;
+        ev.currentTarget.textContent = "▶ Animar";
+      } else {
+        live.timer = setInterval(stepLiveTransition, 650);
+        ev.currentTarget.textContent = "⏸ Pausar";
+      }
+    });
+
+    document.getElementById("btnResetLive").addEventListener("click", () => {
+      if (live.timer) {
+        clearInterval(live.timer);
+        live.timer = null;
+        document.getElementById("btnPlayLive").textContent = "▶ Animar";
+      }
+      live.n = 3;
+      live.tMin = 0;
+      live.lastMove = "Reinicio en n = 3";
+      updateLiveBox();
+    });
+
+    document.getElementById("btnRunAll").addEventListener("click", () => {
+      updateLiveBox();
+      runAllSimulations();
+    });
+
+    document.getElementById("btnResetExam").addEventListener("click", () => {
+      document.getElementById("inLam").value = 6;
+      document.getElementById("inT1").value = 15;
+      document.getElementById("inT23").value = 10;
+      document.getElementById("inT4").value = 7.5;
+      document.getElementById("bState").value = 3;
+      live.n = 3;
+      live.tMin = 0;
+      live.lastMove = "Datos del examen (n = 3)";
+      updateLiveBox();
+      runAllSimulations();
+    });
+
+    ["inLam", "inT1", "inT23", "inT4", "nSims", "bState"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        updateLiveBox();
+        runAllSimulations();
+      });
+    });
+
+    document.getElementById("matrixMode").addEventListener("change", renderMatrix);
+
+    document.getElementById("dotsGrid").addEventListener("click", (ev) => {
+      const dot = ev.target.closest(".dot[data-idx]");
+      if (!dot || !simData) return;
+      const i = Number(dot.dataset.idx);
+      const { racesTL, racesTS, sampledStates, sampledWmins } = simData;
+      document.querySelectorAll(".dot.selected").forEach(el => el.classList.remove("selected"));
+      dot.classList.add("selected");
+      const esp = Math.max(0, sampledStates[i] - 1);
+      document.getElementById("inspectBar").textContent =
+        `Muestra #${i + 1} → b) T_L=${racesTL[i].toFixed(2)}m vs T_S=${racesTS[i].toFixed(2)}m (${racesTL[i] < racesTS[i] ? "gana llegada" : "termina antes"})  |  c) Estado observado n=${sampledStates[i]} (${esp} en espera)  |  d) Estancia W=${sampledWmins[i].toFixed(2)} min`;
+    });
+
+    window.addEventListener("resize", () => {
+      drawDiagram();
+      drawPlotB();
+      drawPlotC();
+      drawPlotD();
+      drawPlotE();
+    });
+
+    // Inicialización
+    updateLiveBox();
+    runAllSimulations();
+  })();
+  </script>
+</body>
+</html>
